@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'screens/home_screen.dart';
+import 'services/theme_controller.dart';
 
 void main() {
   runApp(const WellSyncApp());
@@ -10,14 +11,28 @@ class WellSyncApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'WellSync',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF6B4EFF)),
-        useMaterial3: true,
-      ),
-      home: const HomeScreen(),
+    const seed = Color(0xFF6B4EFF);
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: themeModeNotifier,
+      builder: (context, mod, _) {
+        return MaterialApp(
+          title: 'WellSync',
+          debugShowCheckedModeBanner: false,
+          themeMode: mod,
+          theme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(seedColor: seed),
+            useMaterial3: true,
+          ),
+          darkTheme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: seed,
+              brightness: Brightness.dark,
+            ),
+            useMaterial3: true,
+          ),
+          home: const HomeScreen(),
+        );
+      },
     );
   }
 }

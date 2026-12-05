@@ -1,18 +1,17 @@
 import 'package:material_ui/material_ui.dart';
+import 'app_footer.dart';
 import 'app_header.dart';
 
-/// Layout comun pentru toate ecranele — echivalentul app/layout.tsx din
-/// exemplul Next.js. Flutter nu are un "layout root" automat ca Next.js,
-/// așa că folosim acest widget ca înveliș comun: fiecare ecran nou
-/// (Dashboard, Jurnal, Statistici etc.) îl va folosi în loc de Scaffold.
+/// Layout comun pentru toate ecranele: Header sus, Footer jos.
+/// Fiecare ecran îl folosește în loc de Scaffold.
 class AppScaffold extends StatelessWidget {
   final Widget body;
-  final Widget? bottomNavigationBar;
+  final Widget? floatingActionButton;
 
   const AppScaffold({
     super.key,
     required this.body,
-    this.bottomNavigationBar,
+    this.floatingActionButton,
   });
 
   @override
@@ -20,7 +19,8 @@ class AppScaffold extends StatelessWidget {
     return Scaffold(
       appBar: const AppHeader(),
       body: body,
-      bottomNavigationBar: bottomNavigationBar,
+      floatingActionButton: floatingActionButton,
+      bottomNavigationBar: const AppFooter(),
     );
   }
 }
