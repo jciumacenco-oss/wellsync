@@ -1,0 +1,157 @@
+{
+  "info": {
+    "name": "WellSync API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "health"
+          ]
+        },
+        "description": "Verificare stare"
+      }
+    },
+    {
+      "name": "Lista exerciții",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/exercitii",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "exercitii"
+          ]
+        },
+        "description": "Toate exercițiile"
+      }
+    },
+    {
+      "name": "Exercițiu după id (existent)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/exercitii/1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "exercitii",
+            "1"
+          ]
+        },
+        "description": "Un exercițiu"
+      }
+    },
+    {
+      "name": "Exercițiu inexistent",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404', function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/exercitii/999",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "exercitii",
+            "999"
+          ]
+        },
+        "description": "404 în format uniform"
+      }
+    },
+    {
+      "name": "Id invalid",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/exercitii/abc",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "exercitii",
+            "abc"
+          ]
+        },
+        "description": "400 id invalid"
+      }
+    }
+  ]
+}
