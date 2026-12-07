@@ -23,5 +23,3 @@ export const exercitiuSchema = z.object({
     .nullish()
     .transform((v) => v ?? null),
 });
-
-export type ExercitiuInput = z.infer<typeof exercitiuSchema>;

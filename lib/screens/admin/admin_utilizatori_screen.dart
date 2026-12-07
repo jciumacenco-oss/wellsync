@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
-import '../../data/mock_data.dart';
 import '../../models/models.dart';
+import '../../services/api.dart';
+import '../../services/api_client.dart';
+import '../../services/api_config.dart';
+import '../../widgets/stari_incarcare.dart';
 import '../../widgets/feedback.dart';
 import '../../widgets/paginatie_bar.dart';
 
-/// Tabel de utilizatori cu paginare și ștergere (cu confirmare).
+/// Tabel de utilizatori cu paginare pe server și ștergere (cu confirmare).
 class AdminUtilizatoriScreen extends StatefulWidget {
   const AdminUtilizatoriScreen({super.key});
 
@@ -15,41 +18,72 @@ class AdminUtilizatoriScreen extends StatefulWidget {
 class _AdminUtilizatoriScreenState extends State<AdminUtilizatoriScreen> {
   static const _perPagina = 5;
   int _pagina = 0;
+  List<Utilizator> _lista = [];
+  int _total = 0;
+  int _totalPagini = 1;
+  bool _incarca = true;
+  String? _eroare;
 
-  int get _totalPagini {
-    final n = mockUtilizatori.length;
-    final p = (n + _perPagina - 1) ~/ _perPagina;
-    return p < 1 ? 1 : p;
+  @override
+  void initState() {
+    super.initState();
+    _incarcare();
+  }
+
+  Future<void> _incarcare() async {
+    setState(() {
+      _incarca = true;
+      _eroare = null;
+    });
+    try {
+      var r = await Api.utilizatori(pagina: _pagina + 1, limit: _perPagina);
+      if (r.elemente.isEmpty && _pagina > 0) {
+        _pagina = r.totalPagini > 0 ? r.totalPagini - 1 : 0;
+        r = await Api.utilizatori(pagina: _pagina + 1, limit: _perPagina);
+      }
+      if (!mounted) return;
+      setState(() {
+        _lista = r.elemente;
+        _total = r.total;
+        _totalPagini = r.totalPagini < 1 ? 1 : r.totalPagini;
+        _incarca = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _eroare = e.mesaj;
+        _incarca = false;
+      });
+    }
   }
 
   Future<void> _sterge(Utilizator u) async {
-    if (u.id == mockUtilizator.id) {
+    if (u.id == utilizatorCurentId) {
       arataEroare(context, 'Nu poți șterge propriul cont din panoul de administrare.');
       return;
     }
     final ok = await confirma(
       context,
       titlu: 'Ștergi utilizatorul?',
-      mesaj: '${u.nume} (${u.email}) va fi eliminat din listă.',
+      mesaj: '${u.nume} (${u.email}) și datele lui vor fi șterse definitiv.',
     );
-    if (ok && mounted) {
-      setState(() {
-        mockUtilizatori.removeWhere((x) => x.id == u.id);
-        final ultima = _totalPagini - 1;
-        if (_pagina > ultima) _pagina = ultima;
-      });
+    if (!ok || !mounted) return;
+    try {
+      await Api.stergeUtilizator(u.id);
+      if (!mounted) return;
       arataSucces(context, 'Utilizatorul a fost șters.');
+      _incarcare();
+    } on ApiException catch (ex) {
+      if (mounted) arataEroare(context, ex.mesaj);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final total = mockUtilizatori.length;
-    final ultima = _totalPagini - 1;
-    if (_pagina > ultima) _pagina = ultima;
-    final start = _pagina * _perPagina;
-    final end = start + _perPagina > total ? total : start + _perPagina;
-    final pagina = start < end ? mockUtilizatori.sublist(start, end) : <Utilizator>[];
+    if (_incarca && _lista.isEmpty) return const StareIncarcare();
+    if (_eroare != null) return StareEroare(mesaj: _eroare!, onRetry: _incarcare);
+    final total = _total;
+    final pagina = _lista;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -82,7 +116,7 @@ class _AdminUtilizatoriScreenState extends State<AdminUtilizatoriScreen> {
                     DataCell(Text(u.email)),
                     DataCell(Text(u.dataInregistrare)),
                     DataCell(Chip(
-                        label: Text(u.id == mockUtilizator.id ? 'Administrator' : 'Utilizator'))),
+                        label: Text(u.id == utilizatorCurentId ? 'Administrator' : 'Utilizator'))),
                   ]),
               ],
             ),
@@ -92,7 +126,10 @@ class _AdminUtilizatoriScreenState extends State<AdminUtilizatoriScreen> {
         PaginatieBar(
           pagina: _pagina,
           totalPagini: _totalPagini,
-          onSchimbat: (p) => setState(() => _pagina = p),
+          onSchimbat: (p) {
+            _pagina = p;
+            _incarcare();
+          },
         ),
       ],
     );

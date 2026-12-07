@@ -1,11 +1,14 @@
 import 'package:material_ui/material_ui.dart';
-import '../../data/mock_data.dart';
 import '../../models/models.dart';
+import '../../services/api.dart';
+import '../../services/api_client.dart';
+import '../../widgets/stari_incarcare.dart';
 import '../../widgets/feedback.dart';
 import '../../widgets/paginatie_bar.dart';
 import 'admin_exercitiu_form.dart';
 
-/// Tabel de exerciții cu paginare și acțiuni Adaugă / Editează / Șterge.
+/// Tabel de exerciții cu paginare pe server (?page=&limit=) și acțiuni
+/// Adaugă / Editează / Șterge, toate prin API.
 class AdminExercitiiScreen extends StatefulWidget {
   const AdminExercitiiScreen({super.key});
 
@@ -15,35 +18,55 @@ class AdminExercitiiScreen extends StatefulWidget {
 
 class _AdminExercitiiScreenState extends State<AdminExercitiiScreen> {
   static const _perPagina = 5;
-  int _pagina = 0;
+  int _pagina = 0; // 0-based în interfață; serverul numără de la 1
+  List<Exercitiu> _lista = [];
+  int _total = 0;
+  int _totalPagini = 1;
+  bool _incarca = true;
+  String? _eroare;
 
-  int get _totalPagini {
-    final n = mockExercitii.length;
-    final p = (n + _perPagina - 1) ~/ _perPagina;
-    return p < 1 ? 1 : p;
+  @override
+  void initState() {
+    super.initState();
+    _incarcare();
   }
 
-  int _idNou() {
-    var max = 0;
-    for (final e in mockExercitii) {
-      if (e.id > max) max = e.id;
+  Future<void> _incarcare() async {
+    setState(() {
+      _incarca = true;
+      _eroare = null;
+    });
+    try {
+      var r = await Api.exercitii(pagina: _pagina + 1, limit: _perPagina);
+      // dacă am șters ultimul element de pe ultima pagină, mergem la pagina anterioară
+      if (r.elemente.isEmpty && _pagina > 0) {
+        _pagina = r.totalPagini > 0 ? r.totalPagini - 1 : 0;
+        r = await Api.exercitii(pagina: _pagina + 1, limit: _perPagina);
+      }
+      if (!mounted) return;
+      setState(() {
+        _lista = r.elemente;
+        _total = r.total;
+        _totalPagini = r.totalPagini < 1 ? 1 : r.totalPagini;
+        _incarca = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _eroare = e.mesaj;
+        _incarca = false;
+      });
     }
-    return max + 1;
-  }
-
-  void _corecteazaPagina() {
-    final ultima = _totalPagini - 1;
-    if (_pagina > ultima) _pagina = ultima;
   }
 
   Future<void> _adauga() async {
     final nou = await showDialog<Exercitiu>(
       context: context,
-      builder: (_) => AdminExercitiuForm(idNou: _idNou()),
+      builder: (_) => const AdminExercitiuForm(),
     );
     if (nou != null && mounted) {
-      setState(() => mockExercitii.add(nou));
       arataSucces(context, 'Exercițiul a fost adăugat.');
+      _incarcare();
     }
   }
 
@@ -53,9 +76,8 @@ class _AdminExercitiiScreenState extends State<AdminExercitiiScreen> {
       builder: (_) => AdminExercitiuForm(exercitiu: e),
     );
     if (modificat != null && mounted) {
-      final index = mockExercitii.indexWhere((x) => x.id == e.id);
-      if (index >= 0) setState(() => mockExercitii[index] = modificat);
       arataSucces(context, 'Exercițiul a fost actualizat.');
+      _incarcare();
     }
   }
 
@@ -63,24 +85,25 @@ class _AdminExercitiiScreenState extends State<AdminExercitiiScreen> {
     final ok = await confirma(
       context,
       titlu: 'Ștergi exercițiul?',
-      mesaj: '„${e.titlu}” va fi eliminat din listă.',
+      mesaj: '„${e.titlu}” va fi eliminat definitiv din baza de date.',
     );
-    if (ok && mounted) {
-      setState(() {
-        mockExercitii.removeWhere((x) => x.id == e.id);
-        _corecteazaPagina();
-      });
+    if (!ok || !mounted) return;
+    try {
+      await Api.stergeExercitiu(e.id);
+      if (!mounted) return;
       arataSucces(context, 'Exercițiul a fost șters.');
+      _incarcare();
+    } on ApiException catch (ex) {
+      if (mounted) arataEroare(context, ex.mesaj);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final total = mockExercitii.length;
-    _corecteazaPagina();
-    final start = _pagina * _perPagina;
-    final end = start + _perPagina > total ? total : start + _perPagina;
-    final pagina = start < end ? mockExercitii.sublist(start, end) : <Exercitiu>[];
+    if (_incarca && _lista.isEmpty) return const StareIncarcare();
+    if (_eroare != null) return StareEroare(mesaj: _eroare!, onRetry: _incarcare);
+    final total = _total;
+    final pagina = _lista;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -141,7 +164,10 @@ class _AdminExercitiiScreenState extends State<AdminExercitiiScreen> {
         PaginatieBar(
           pagina: _pagina,
           totalPagini: _totalPagini,
-          onSchimbat: (p) => setState(() => _pagina = p),
+          onSchimbat: (p) {
+            _pagina = p;
+            _incarcare();
+          },
         ),
       ],
     );

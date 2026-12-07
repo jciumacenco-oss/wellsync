@@ -32,6 +32,17 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
       error: { code: 'CONFLICT', message: 'Există deja o înregistrare cu aceeași valoare unică.' },
     });
   }
+  // PostgreSQL: 23503 = cheie străină invalidă sau element folosit de alte date
+  if (pgCode(err) === '23503') {
+    return res.status(409).json({
+      error: { code: 'CONFLICT', message: 'Operația încalcă o legătură între date (elementul referit nu există sau este folosit în altă parte).' },
+    });
+  }
+  // PostgreSQL: 23514 = constrângere CHECK; 22xxx = valoare cu format greșit
+  const cod = pgCode(err);
+  if (cod === '23514' || cod?.startsWith('22')) {
+    return res.status(400).json({ error: { code: 'BAD_REQUEST', message: 'Valoare invalidă pentru baza de date.' } });
+  }
   // Eroare neașteptată: detaliile rămân doar în consola serverului.
   console.error(err);
   return res.status(500).json({

@@ -66,38 +66,56 @@ Cheile străine au `ON DELETE CASCADE`: ștergerea unui utilizator șterge și d
 
 ```
 src/
-  routes/         URL-urile (leagă ruta de controller)
-  controllers/    primesc cererea HTTP și trimit răspunsul
-  services/       logica aplicației
-  repositories/   acces la date (interogări PostgreSQL)
+  routes/         URL-urile; crudRouter.ts + un fișier pe entitate
+  controllers/    primesc cererea HTTP și trimit răspunsul (base.controller.ts)
+  services/       logica aplicației (base.service.ts: 404 pentru element inexistent)
+  repositories/   acces la date (base.repository.ts: SQL generic pentru orice tabel)
   db/             schema, conexiunea, migrarea și seed-ul
   validation/     schemele Zod pentru datele de intrare
   middlewares/    validare și handler global de erori
   errors/         clasa AppError
   config/         citirea variabilelor de mediu
-  types/          tipurile entităților
+  utils/          citirea parametrilor de listare (paginare, sortare, filtre)
 ```
 
 ## Endpoint-uri implementate
 
-| Metodă | URL | Descriere | Răspunsuri |
-|---|---|---|---|
-| GET | /health | verificare stare | 200 |
-| GET | /health/db | verificare conexiune bază de date | 200, 503 |
-| GET | /exercitii | lista exercițiilor | 200 |
-| GET | /exercitii/:id | un exercițiu | 200, 400, 404 |
-| POST | /exercitii | creează un exercițiu | 201, 400, 409 |
-| PUT | /exercitii/:id | modifică un exercițiu | 200, 400, 404, 409 |
-| DELETE | /exercitii/:id | șterge un exercițiu | 204, 400, 404 |
+Toate cele 8 entități au CRUD. Detalii complete în `docs/API_CONTRACT.md`.
 
-Corp pentru POST/PUT:
+| Resursă | Endpoint-uri | Note |
+|---|---|---|
+| Exerciții | `GET/POST /exercitii`, `GET/PUT/DELETE /exercitii/:id` | filtru `categorie`, căutare `q` |
+| Resurse de ajutor | `GET/POST /resurse`, `GET/PUT/DELETE /resurse/:id` | filtru `tip` |
+| Utilizatori | `GET /utilizatori`, `GET/PATCH/DELETE /utilizatori/:id` | fără parolă în răspuns; crearea la 7.4 |
+| Check-in-uri | `GET/POST /inregistrari`, `GET/PUT/DELETE /inregistrari/:id` | filtre `idUtilizator`, `data`, `scorStare` |
+| Somn | `/sesiuni-somn` | filtre `idUtilizator`, `data` |
+| Obiceiuri zilnice | `/obiceiuri` | filtre `idUtilizator`, `data` |
+| Perioade academice | `/perioade-academice` | filtru `idUtilizator` |
+| Insight-uri | `/insighturi` | filtre `idUtilizator`, `tipInsight` |
+| **Relație** | `GET /utilizatori/:id/inregistrari` | check-in-urile unui utilizator (1-N) |
+| Stare | `GET /health`, `GET /health/db` | |
+
+### Listare: paginare, sortare, filtrare, căutare
+
+`GET /exercitii?page=1&limit=5&sort=titlu&order=asc&q=respir&categorie=Respirație`
+
 ```json
-{ "titlu": "Meditație ghidată", "descriere": "Stai liniștit și urmărește vocea ghidului.",
-  "durataMinute": 10, "categorie": "Mindfulness" }
+{ "data": [ ... ], "meta": { "page": 1, "limit": 5, "total": 8, "totalPages": 2 } }
 ```
-Categoriile permise: Respirație, Mindfulness, Mișcare, Relaxare, Scriere. Rutele POST/PUT/DELETE vor fi
-accesibile doar adminului după perechea 7.4. Contractul complet: `docs/API_CONTRACT.md`.
-Colecția Postman: `docs/WellSync.postman_collection.json`.
+`limit` poate fi 1–100 (implicit 10). Un `sort` care nu e în lista permisă dă 400.
+
+### Reguli de validare (exemple, `src/validation/`)
+
+| Câmp | Regulă | Mesaj de eroare |
+|---|---|---|
+| exercițiu.titlu | text, 3–150 caractere | Titlul trebuie să aibă cel puțin 3 caractere. |
+| exercițiu.durataMinute | întreg, 1–120 | Durata trebuie să fie între 1 și 120 de minute. |
+| check-in.scorStare | întreg, 1–5 | Scorul de stare trebuie să fie între 1 și 5. |
+| check-in.data | AAAA-LL-ZZ, dată reală | Data nu este o dată validă. |
+| perioadă.dataSfarsit | nu înaintea datei de început | Data de sfârșit nu poate fi înaintea celei de început. |
+| utilizator (PATCH) | cel puțin un câmp | Trimite cel puțin un câmp de modificat. |
+
+Rutele de scriere (POST/PUT/PATCH/DELETE) vor fi protejate la 7.4.
 
 ## Format uniform al erorilor
 
@@ -105,4 +123,4 @@ Colecția Postman: `docs/WellSync.postman_collection.json`.
 { "error": { "code": "VALIDATION_ERROR", "message": "Datele trimise nu sunt valide.",
              "details": [ { "field": "titlu", "message": "Titlul trebuie să aibă cel puțin 3 caractere." } ] } }
 ```
-Coduri: 400 (date invalide / JSON invalid / id invalid), 404 (inexistent), 409 (valoare unică duplicată), 500 (eroare internă, fără detalii tehnice).
+Coduri: 400 (date invalide / parametri invalizi / JSON invalid / id invalid), 404 (inexistent), 409 (valoare unică duplicată sau legătură invalidă între date), 500 (eroare internă, fără detalii tehnice).

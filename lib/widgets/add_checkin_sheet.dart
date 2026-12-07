@@ -1,15 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 import '../models/models.dart';
+import '../services/api.dart';
+import '../services/api_client.dart';
+import '../services/api_config.dart';
 import '../services/mood_utils.dart';
+import 'feedback.dart';
 
 /// Fereastră modală (bottom sheet) cu formularul de check-in nou.
 /// Validare: starea (1-5) este obligatorie; nota e opțională,
 /// dar dacă e completată are între 5 și 200 de caractere.
-/// La salvare returnează o InregistrareStare prin Navigator.pop.
+/// La salvare trimite POST /inregistrari; dacă serverul răspunde 201,
+/// returnează înregistrarea creată prin Navigator.pop.
 class AddCheckinSheet extends StatefulWidget {
-  final int idNou;
-
-  const AddCheckinSheet({super.key, required this.idNou});
+  const AddCheckinSheet({super.key});
 
   @override
   State<AddCheckinSheet> createState() => _AddCheckinSheetState();
@@ -26,20 +29,28 @@ class _AddCheckinSheetState extends State<AddCheckinSheet> {
     super.dispose();
   }
 
-  void _salveaza() {
+  bool _seSalveaza = false;
+
+  Future<void> _salveaza() async {
     if (!_formKey.currentState!.validate()) return;
     final nota = _notaController.text.trim();
-    Navigator.pop(
-      context,
-      InregistrareStare(
-        id: widget.idNou,
-        idUtilizator: 1,
-        data: dataAzi(),
-        scorStare: _scor!,
-        notaText: nota.isEmpty ? null : nota,
-        scorSentiment: null, // va fi calculat de NLP în etapele următoare
-      ),
-    );
+    setState(() => _seSalveaza = true);
+    try {
+      final creat = await Api.creeazaInregistrare(
+        InregistrareStare(
+          id: 0, // îl atribuie baza de date
+          idUtilizator: utilizatorCurentId,
+          data: dataAzi(),
+          scorStare: _scor!,
+          notaText: nota.isEmpty ? null : nota,
+        ),
+      );
+      if (mounted) Navigator.pop(context, creat);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _seSalveaza = false);
+      arataEroare(context, e.mesaj);
+    }
   }
 
   @override
@@ -128,8 +139,8 @@ class _AddCheckinSheetState extends State<AddCheckinSheet> {
                   ),
                   const SizedBox(width: 8),
                   FilledButton(
-                    onPressed: _salveaza,
-                    child: const Text('Salvează'),
+                    onPressed: _seSalveaza ? null : _salveaza,
+                    child: Text(_seSalveaza ? 'Se salvează...' : 'Salvează'),
                   ),
                 ],
               ),
