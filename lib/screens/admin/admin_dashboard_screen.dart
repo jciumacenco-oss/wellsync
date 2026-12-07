@@ -1,18 +1,71 @@
 import 'package:material_ui/material_ui.dart';
-import '../../data/mock_data.dart';
+import '../../models/constante.dart';
+import '../../services/api.dart';
+import '../../services/api_client.dart';
+import '../../widgets/stari_incarcare.dart';
 
-/// Panoul de control: statistici calculate din listele mock.
-class AdminDashboardScreen extends StatelessWidget {
+/// Panoul de control: statistici citite din API (câmpul meta.total al listelor).
+class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
 
   @override
+  State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
+}
+
+class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
+  List<(IconData, String, int)> _stat = [];
+  Map<String, int> _perCategorie = {};
+  bool _incarca = true;
+  String? _eroare;
+
+  @override
+  void initState() {
+    super.initState();
+    _incarcare();
+  }
+
+  Future<void> _incarcare() async {
+    setState(() {
+      _incarca = true;
+      _eroare = null;
+    });
+    try {
+      final n = await Future.wait<int>([
+        Api.total('/exercitii'),
+        Api.total('/utilizatori'),
+        Api.total('/inregistrari'),
+        Api.total('/resurse'),
+      ]);
+      final exercitii = await Api.exercitii(limit: 100);
+      final categorii = <String, int>{
+        for (final c in categoriiExercitii)
+          c: exercitii.elemente.where((e) => e.categorie == c).length,
+      };
+      if (!mounted) return;
+      setState(() {
+        _stat = [
+          (Icons.self_improvement, 'Exerciții', n[0]),
+          (Icons.people_outline, 'Utilizatori', n[1]),
+          (Icons.edit_note, 'Check-in-uri', n[2]),
+          (Icons.support_agent, 'Resurse ajutor', n[3]),
+        ];
+        _perCategorie = categorii;
+        _incarca = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _eroare = e.mesaj;
+        _incarca = false;
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final stat = <(IconData, String, int)>[
-      (Icons.self_improvement, 'Exerciții', mockExercitii.length),
-      (Icons.people_outline, 'Utilizatori', mockUtilizatori.length),
-      (Icons.edit_note, 'Check-in-uri', mockInregistrari.length),
-      (Icons.support_agent, 'Resurse ajutor', mockResurse.length),
-    ];
+    if (_incarca) return const StareIncarcare();
+    if (_eroare != null) return StareEroare(mesaj: _eroare!, onRetry: _incarcare);
+    final stat = _stat;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -66,7 +119,7 @@ class AdminDashboardScreen extends StatelessWidget {
                     dense: true,
                     title: Text(cat),
                     trailing: Text(
-                      '${mockExercitii.where((e) => e.categorie == cat).length}',
+                      '${_perCategorie[cat] ?? 0}',
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),

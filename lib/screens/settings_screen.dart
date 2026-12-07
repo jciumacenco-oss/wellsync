@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import '../data/mock_data.dart';
+import '../services/api.dart';
+import '../services/api_client.dart';
+import '../services/api_config.dart';
+import '../widgets/stari_incarcare.dart';
 import '../services/theme_controller.dart';
 import '../widgets/app_scaffold.dart';
 import '../widgets/feedback.dart';
@@ -13,9 +16,12 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  late bool _notificari;
-  late TimeOfDay _culcare;
-  late TimeOfDay _trezire;
+  bool _notificari = false;
+  TimeOfDay _culcare = const TimeOfDay(hour: 23, minute: 0);
+  TimeOfDay _trezire = const TimeOfDay(hour: 7, minute: 0);
+  bool _incarca = true;
+  bool _seSalveaza = false;
+  String? _eroare;
 
   static TimeOfDay _parse(String? text, TimeOfDay implicit) {
     if (text == null) return implicit;
@@ -33,9 +39,50 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
-    _notificari = mockUtilizator.notificariActivate ?? false;
-    _culcare = _parse(mockUtilizator.oraCulcareImplicita, const TimeOfDay(hour: 23, minute: 0));
-    _trezire = _parse(mockUtilizator.oraTrezireImplicita, const TimeOfDay(hour: 7, minute: 0));
+    _incarcare();
+  }
+
+  Future<void> _incarcare() async {
+    setState(() {
+      _incarca = true;
+      _eroare = null;
+    });
+    try {
+      final u = await Api.utilizator(utilizatorCurentId);
+      if (!mounted) return;
+      setState(() {
+        _notificari = u.notificariActivate ?? false;
+        _culcare = _parse(u.oraCulcareImplicita, _culcare);
+        _trezire = _parse(u.oraTrezireImplicita, _trezire);
+        _incarca = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _eroare = e.mesaj;
+        _incarca = false;
+      });
+    }
+  }
+
+  /// PATCH /utilizatori/:id - se trimit doar setările.
+  Future<void> _salveaza() async {
+    setState(() => _seSalveaza = true);
+    try {
+      await Api.modificaSetari(
+        utilizatorCurentId,
+        notificari: _notificari,
+        oraCulcare: _format(_culcare),
+        oraTrezire: _format(_trezire),
+      );
+      if (!mounted) return;
+      arataSucces(context, 'Setările au fost salvate.');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      arataEroare(context, e.mesaj);
+    } finally {
+      if (mounted) setState(() => _seSalveaza = false);
+    }
   }
 
   Future<void> _alege(bool culcare) async {
@@ -57,6 +104,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final dark = themeModeNotifier.value == ThemeMode.dark;
+    if (_incarca) return const AppScaffold(body: StareIncarcare());
+    if (_eroare != null) {
+      return AppScaffold(body: StareEroare(mesaj: _eroare!, onRetry: _incarcare));
+    }
     return AppScaffold(
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -105,9 +156,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 const SizedBox(height: 16),
                 FilledButton.icon(
-                  onPressed: () => arataSucces(context, 'Setările au fost salvate.'),
+                  onPressed: _seSalveaza ? null : _salveaza,
                   icon: const Icon(Icons.save_outlined),
-                  label: const Text('Salvează'),
+                  label: Text(_seSalveaza ? 'Se salvează...' : 'Salvează'),
                 ),
               ],
             ),

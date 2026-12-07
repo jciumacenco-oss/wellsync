@@ -1,13 +1,57 @@
 import 'package:material_ui/material_ui.dart';
-import '../data/mock_data.dart';
+import '../models/models.dart';
+import '../services/api.dart';
+import '../services/api_client.dart';
+import '../services/api_config.dart';
+import '../widgets/stari_incarcare.dart';
 import '../widgets/feedback.dart';
 import '../widgets/mood_card.dart';
 import 'detail_screen.dart';
 
 /// Profilul clientului: date personale, ultimele check-in-uri și legături
 /// către setări, ajutor, despre, contact, panoul de administrare și ieșire.
-class ProfilScreen extends StatelessWidget {
+class ProfilScreen extends StatefulWidget {
   const ProfilScreen({super.key});
+
+  @override
+  State<ProfilScreen> createState() => _ProfilScreenState();
+}
+
+class _ProfilScreenState extends State<ProfilScreen> {
+  Utilizator? _utilizator;
+  List<InregistrareStare> _recente = [];
+  bool _incarca = true;
+  String? _eroare;
+
+  @override
+  void initState() {
+    super.initState();
+    _incarcare();
+  }
+
+  Future<void> _incarcare() async {
+    setState(() {
+      _incarca = true;
+      _eroare = null;
+    });
+    try {
+      final u = await Api.utilizator(utilizatorCurentId);
+      // endpoint cu relație: GET /utilizatori/:id/inregistrari
+      final r = await Api.inregistrariUtilizator(utilizatorCurentId, limit: 3);
+      if (!mounted) return;
+      setState(() {
+        _utilizator = u;
+        _recente = r.elemente;
+        _incarca = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _eroare = e.mesaj;
+        _incarca = false;
+      });
+    }
+  }
 
   Future<void> _iesire(BuildContext context) async {
     final ok = await confirma(
@@ -23,14 +67,16 @@ class ProfilScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final u = mockUtilizator;
+    if (_incarca) return const StareIncarcare();
+    if (_eroare != null) return StareEroare(mesaj: _eroare!, onRetry: _incarcare);
+    final u = _utilizator!;
     final initiale = u.nume
         .split(' ')
         .where((p) => p.isNotEmpty)
         .take(2)
         .map((p) => p[0])
         .join();
-    final recente = mockInregistrari.take(3).toList();
+    final recente = _recente;
 
     Widget tile(IconData icon, String text, VoidCallback onTap) => ListTile(
           leading: Icon(icon),

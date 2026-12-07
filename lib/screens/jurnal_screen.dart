@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
-import '../data/mock_data.dart';
 import '../models/models.dart';
+import '../services/api.dart';
+import '../services/api_client.dart';
+import '../services/api_config.dart';
+import '../widgets/stari_incarcare.dart';
 import '../widgets/add_checkin_sheet.dart';
 import '../widgets/feedback.dart';
 import '../widgets/mood_card.dart';
@@ -8,7 +11,7 @@ import 'detail_screen.dart';
 
 enum FiltruStare { toate, pozitive, negative }
 
-/// Lista principală: jurnalul stărilor, generat din datele mock.
+/// Lista principală: jurnalul stărilor, citit din API (GET /inregistrari).
 /// Filtrare cu chips, pagină de detaliu, adăugare printr-o fereastră modală.
 class JurnalScreen extends StatefulWidget {
   const JurnalScreen({super.key});
@@ -19,15 +22,45 @@ class JurnalScreen extends StatefulWidget {
 
 class _JurnalScreenState extends State<JurnalScreen> {
   FiltruStare _filtru = FiltruStare.toate;
+  List<InregistrareStare> _toate = [];
+  bool _incarca = true;
+  String? _eroare;
+
+  @override
+  void initState() {
+    super.initState();
+    _incarcare();
+  }
+
+  Future<void> _incarcare() async {
+    setState(() {
+      _incarca = true;
+      _eroare = null;
+    });
+    try {
+      final r = await Api.inregistrari(utilizatorCurentId);
+      if (!mounted) return;
+      setState(() {
+        _toate = r.elemente;
+        _incarca = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _eroare = e.mesaj;
+        _incarca = false;
+      });
+    }
+  }
 
   List<InregistrareStare> get _vizibile {
     switch (_filtru) {
       case FiltruStare.pozitive:
-        return mockInregistrari.where((i) => i.scorStare >= 4).toList();
+        return _toate.where((i) => i.scorStare >= 4).toList();
       case FiltruStare.negative:
-        return mockInregistrari.where((i) => i.scorStare <= 2).toList();
+        return _toate.where((i) => i.scorStare <= 2).toList();
       case FiltruStare.toate:
-        return mockInregistrari;
+        return _toate;
     }
   }
 
@@ -35,11 +68,11 @@ class _JurnalScreenState extends State<JurnalScreen> {
     final nou = await showModalBottomSheet<InregistrareStare>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => AddCheckinSheet(idNou: mockInregistrari.length + 1),
+      builder: (_) => const AddCheckinSheet(),
     );
     if (nou != null && mounted) {
-      setState(() => mockInregistrari.insert(0, nou));
       arataSucces(context, 'Check-in-ul a fost salvat.');
+      _incarcare(); // reîncarcă lista din server
     }
   }
 
@@ -76,7 +109,7 @@ class _JurnalScreenState extends State<JurnalScreen> {
             const Text('Jurnalul tău',
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
-            Text('Afișate: ${lista.length} din ${mockInregistrari.length}'),
+            Text(_incarca ? 'Se încarcă...' : 'Afișate: ${lista.length} din ${_toate.length}'),
             const SizedBox(height: 10),
             Wrap(
               spacing: 8,
@@ -88,7 +121,11 @@ class _JurnalScreenState extends State<JurnalScreen> {
             ),
             const SizedBox(height: 8),
             Expanded(
-              child: lista.isEmpty
+              child: _incarca
+                  ? const StareIncarcare()
+                  : _eroare != null
+                      ? StareEroare(mesaj: _eroare!, onRetry: _incarcare)
+                      : lista.isEmpty
                   ? const Center(child: Text('Nicio înregistrare pentru acest filtru.'))
                   : LayoutBuilder(
                       builder: (context, constraints) {
