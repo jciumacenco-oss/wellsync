@@ -1,0 +1,552 @@
+{
+  "id": "926af822-d0e1-4c2c-ae3d-69d1e1ed1082",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.exercitii": {
+      "name": "exercitii",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "titlu": {
+          "name": "titlu",
+          "type": "varchar(150)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descriere": {
+          "name": "descriere",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "durata_minute": {
+          "name": "durata_minute",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "categorie": {
+          "name": "categorie",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "exercitii_titlu_unique": {
+          "name": "exercitii_titlu_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "titlu"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "exercitii_durata_pozitiva": {
+          "name": "exercitii_durata_pozitiva",
+          "value": "\"exercitii\".\"durata_minute\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.inregistrari_stare": {
+      "name": "inregistrari_stare",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "id_utilizator": {
+          "name": "id_utilizator",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data": {
+          "name": "data",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "scor_stare": {
+          "name": "scor_stare",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nota_text": {
+          "name": "nota_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "scor_sentiment": {
+          "name": "scor_sentiment",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "inregistrari_utilizator_data_idx": {
+          "name": "inregistrari_utilizator_data_idx",
+          "columns": [
+            {
+              "expression": "id_utilizator",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "data",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "inregistrari_stare_id_utilizator_utilizatori_id_fk": {
+          "name": "inregistrari_stare_id_utilizator_utilizatori_id_fk",
+          "tableFrom": "inregistrari_stare",
+          "tableTo": "utilizatori",
+          "columnsFrom": [
+            "id_utilizator"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "inregistrari_scor_stare_1_5": {
+          "name": "inregistrari_scor_stare_1_5",
+          "value": "\"inregistrari_stare\".\"scor_stare\" between 1 and 5"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.insighturi_corelatie": {
+      "name": "insighturi_corelatie",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "id_utilizator": {
+          "name": "id_utilizator",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data_generare": {
+          "name": "data_generare",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tip_insight": {
+          "name": "tip_insight",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text_insight": {
+          "name": "text_insight",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "insighturi_corelatie_id_utilizator_utilizatori_id_fk": {
+          "name": "insighturi_corelatie_id_utilizator_utilizatori_id_fk",
+          "tableFrom": "insighturi_corelatie",
+          "tableTo": "utilizatori",
+          "columnsFrom": [
+            "id_utilizator"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.obiceiuri_zilnice": {
+      "name": "obiceiuri_zilnice",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "id_utilizator": {
+          "name": "id_utilizator",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data": {
+          "name": "data",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pasi": {
+          "name": "pasi",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "minute_activitate": {
+          "name": "minute_activitate",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "timp_telefon_ore": {
+          "name": "timp_telefon_ore",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pahare_apa": {
+          "name": "pahare_apa",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "interactiune_sociala": {
+          "name": "interactiune_sociala",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "wellbeing_score": {
+          "name": "wellbeing_score",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "obiceiuri_zilnice_id_utilizator_utilizatori_id_fk": {
+          "name": "obiceiuri_zilnice_id_utilizator_utilizatori_id_fk",
+          "tableFrom": "obiceiuri_zilnice",
+          "tableTo": "utilizatori",
+          "columnsFrom": [
+            "id_utilizator"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "obiceiuri_interactiune_valida": {
+          "name": "obiceiuri_interactiune_valida",
+          "value": "\"obiceiuri_zilnice\".\"interactiune_sociala\" in ('putin', 'mediu', 'mult')"
+        },
+        "obiceiuri_wellbeing_0_100": {
+          "name": "obiceiuri_wellbeing_0_100",
+          "value": "\"obiceiuri_zilnice\".\"wellbeing_score\" between 0 and 100"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.perioade_academice": {
+      "name": "perioade_academice",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "id_utilizator": {
+          "name": "id_utilizator",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nume": {
+          "name": "nume",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data_inceput": {
+          "name": "data_inceput",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data_sfarsit": {
+          "name": "data_sfarsit",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "perioade_academice_id_utilizator_utilizatori_id_fk": {
+          "name": "perioade_academice_id_utilizator_utilizatori_id_fk",
+          "tableFrom": "perioade_academice",
+          "tableTo": "utilizatori",
+          "columnsFrom": [
+            "id_utilizator"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.resurse_ajutor": {
+      "name": "resurse_ajutor",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "titlu": {
+          "name": "titlu",
+          "type": "varchar(150)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descriere": {
+          "name": "descriere",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tip": {
+          "name": "tip",
+          "type": "varchar(30)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "contact": {
+          "name": "contact",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.sesiuni_somn": {
+      "name": "sesiuni_somn",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "id_utilizator": {
+          "name": "id_utilizator",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data": {
+          "name": "data",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ora_intrare": {
+          "name": "ora_intrare",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ora_iesire": {
+          "name": "ora_iesire",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "durata_ore": {
+          "name": "durata_ore",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "sesiuni_somn_id_utilizator_utilizatori_id_fk": {
+          "name": "sesiuni_somn_id_utilizator_utilizatori_id_fk",
+          "tableFrom": "sesiuni_somn",
+          "tableTo": "utilizatori",
+          "columnsFrom": [
+            "id_utilizator"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.utilizatori": {
+      "name": "utilizatori",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nume": {
+          "name": "nume",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parola_hash": {
+          "name": "parola_hash",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "varsta": {
+          "name": "varsta",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ora_culcare_implicita": {
+          "name": "ora_culcare_implicita",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ora_trezire_implicita": {
+          "name": "ora_trezire_implicita",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notificari_activate": {
+          "name": "notificari_activate",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "data_inregistrare": {
+          "name": "data_inregistrare",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "utilizatori_email_unique": {
+          "name": "utilizatori_email_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "email"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}
