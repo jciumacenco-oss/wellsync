@@ -6,6 +6,7 @@ Toate erorile au formatul `{ "error": { "code": "...", "message": "..." } }`.
 | Metodă | URL | Cine îl folosește | Ce returnează | Acces | Pereche |
 |---|---|---|---|---|---|
 | GET | /health | dezvoltator / monitorizare | `{"status":"ok"}` | public | 7.1 |
+| GET | /health/db | dezvoltator | stare conexiune bază de date | public | 7.2 |
 | GET | /exercitii | aplicația (tab Exerciții) | lista exercițiilor | public | 7.1 |
 | GET | /exercitii/:id | aplicația (pagina de detaliu) | un exercițiu sau 404 | public | 7.1 |
 | POST | /exercitii | panou admin | exercițiul creat (201) | admin | 7.2 |

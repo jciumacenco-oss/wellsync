@@ -8,10 +8,29 @@ export function routeNotFound(req: Request, res: Response) {
   });
 }
 
+/** Extrage codul de eroare PostgreSQL (și când Drizzle îl ține în `cause`). */
+function pgCode(err: unknown): string | undefined {
+  const e = err as { code?: unknown; cause?: { code?: unknown } } | null;
+  const code = e?.code ?? e?.cause?.code;
+  return typeof code === 'string' ? code : undefined;
+}
+
 /** Handler global de erori: un singur format pentru toate răspunsurile de eroare. */
 export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction) {
   if (err instanceof AppError) {
-    return res.status(err.status).json({ error: { code: err.code, message: err.message } });
+    return res.status(err.status).json({
+      error: { code: err.code, message: err.message, ...(err.details ? { details: err.details } : {}) },
+    });
+  }
+  // JSON invalid în corpul cererii
+  if ((err as { type?: string } | null)?.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: { code: 'BAD_REQUEST', message: 'Corpul cererii nu este JSON valid.' } });
+  }
+  // PostgreSQL: 23505 = valoare unică duplicată
+  if (pgCode(err) === '23505') {
+    return res.status(409).json({
+      error: { code: 'CONFLICT', message: 'Există deja o înregistrare cu aceeași valoare unică.' },
+    });
   }
   // Eroare neașteptată: detaliile rămân doar în consola serverului.
   console.error(err);

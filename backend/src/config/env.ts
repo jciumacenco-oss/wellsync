@@ -9,8 +9,13 @@ if (!Number.isInteger(port) || port <= 0) {
   throw new Error('PORT trebuie să fie un număr întreg pozitiv (verifică fișierul .env).');
 }
 
+const databaseUrl = process.env.DATABASE_URL ?? '';
+if (!databaseUrl) {
+  throw new Error('DATABASE_URL lipsește. Copiază .env.example în .env și completează adresa bazei de date.');
+}
+
 export const env = {
   port,
   nodeEnv: process.env.NODE_ENV ?? 'development',
-  databaseUrl: process.env.DATABASE_URL ?? '',
+  databaseUrl,
 };

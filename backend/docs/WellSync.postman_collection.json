@@ -7,6 +7,10 @@
     {
       "key": "baseUrl",
       "value": "http://localhost:3000"
+    },
+    {
+      "key": "idNou",
+      "value": "9"
     }
   ],
   "item": [
@@ -34,8 +38,35 @@
           "path": [
             "health"
           ]
-        },
-        "description": "Verificare stare"
+        }
+      }
+    },
+    {
+      "name": "Health baza de date",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health/db",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "health",
+            "db"
+          ]
+        }
       }
     },
     {
@@ -62,12 +93,11 @@
           "path": [
             "exercitii"
           ]
-        },
-        "description": "Toate exercițiile"
+        }
       }
     },
     {
-      "name": "Exercițiu după id (existent)",
+      "name": "Exercițiu după id",
       "event": [
         {
           "listen": "test",
@@ -91,8 +121,7 @@
             "exercitii",
             "1"
           ]
-        },
-        "description": "Un exercițiu"
+        }
       }
     },
     {
@@ -120,8 +149,7 @@
             "exercitii",
             "999"
           ]
-        },
-        "description": "404 în format uniform"
+        }
       }
     },
     {
@@ -149,8 +177,201 @@
             "exercitii",
             "abc"
           ]
+        }
+      }
+    },
+    {
+      "name": "Creează exercițiu",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', function () { pm.response.to.have.status(201); });",
+              "pm.collectionVariables.set('idNou', pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/exercitii",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "exercitii"
+          ]
         },
-        "description": "400 id invalid"
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"titlu\": \"Meditație ghidată\",\n  \"descriere\": \"Stai liniștit și urmărește vocea ghidului.\",\n  \"durataMinute\": 10,\n  \"categorie\": \"Mindfulness\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Creează duplicat (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 409', function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/exercitii",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "exercitii"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"titlu\": \"Meditație ghidată\",\n  \"descriere\": \"Stai liniștit și urmărește vocea ghidului.\",\n  \"durataMinute\": 10,\n  \"categorie\": \"Mindfulness\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Creează date invalide (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/exercitii",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "exercitii"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"titlu\": \"ab\",\n  \"descriere\": \"scurt\",\n  \"durataMinute\": 500,\n  \"categorie\": \"Altceva\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Modifică exercițiu",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/exercitii/{{idNou}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "exercitii",
+            "{{idNou}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"titlu\": \"Meditație ghidată v2\",\n  \"descriere\": \"Stai liniștit și urmărește vocea ghidului.\",\n  \"durataMinute\": 12,\n  \"categorie\": \"Mindfulness\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Șterge exercițiu",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 204', function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/exercitii/{{idNou}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "exercitii",
+            "{{idNou}}"
+          ]
+        }
       }
     }
   ]

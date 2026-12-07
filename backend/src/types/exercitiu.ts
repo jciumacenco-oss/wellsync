@@ -1,8 +1,4 @@
-/** Entitatea Exercitiu din schema bazei de date (Laborator 3). */
-export interface Exercitiu {
-  id: number;
-  titlu: string;
-  descriere: string;
-  durataMinute: number;
-  categorie: string | null;
-}
+import type { exercitii } from '../db/schema';
+
+/** Entitatea Exercitiu, derivată din tabelul din schema bazei de date. */
+export type Exercitiu = typeof exercitii.$inferSelect;
