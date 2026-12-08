@@ -19,3 +19,5 @@ export class AppError extends Error {
 export const notFound = (message: string) => new AppError(404, 'NOT_FOUND', message);
 export const badRequest = (message: string) => new AppError(400, 'BAD_REQUEST', message);
 export const conflict = (message: string) => new AppError(409, 'CONFLICT', message);
+export const unauthorized = (message = 'Autentificare necesară.') => new AppError(401, 'UNAUTHORIZED', message);
+export const forbidden = (message = 'Nu ai dreptul să faci această acțiune.') => new AppError(403, 'FORBIDDEN', message);

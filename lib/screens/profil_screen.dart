@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/models.dart';
 import '../services/api.dart';
 import '../services/api_client.dart';
-import '../services/api_config.dart';
+import '../services/session.dart';
 import '../widgets/stari_incarcare.dart';
 import '../widgets/feedback.dart';
 import '../widgets/mood_card.dart';
@@ -61,6 +61,8 @@ class _ProfilScreenState extends State<ProfilScreen> {
       actiune: 'Ieși',
     );
     if (ok && context.mounted) {
+      await Session.iesire();
+      if (!context.mounted) return;
       Navigator.pushNamedAndRemoveUntil(context, '/login', (r) => false);
     }
   }
@@ -161,8 +163,9 @@ class _ProfilScreenState extends State<ProfilScreen> {
                     tile(Icons.support_agent, 'Ajutor și resurse', () => Navigator.pushNamed(context, '/help')),
                     tile(Icons.info_outline, 'Despre WellSync', () => Navigator.pushNamed(context, '/about')),
                     tile(Icons.mail_outline, 'Contact', () => Navigator.pushNamed(context, '/contact')),
-                    tile(Icons.admin_panel_settings_outlined, 'Panou administrare (demo)',
-                        () => Navigator.pushNamed(context, '/admin')),
+                    if (Session.esteAdmin)
+                      tile(Icons.admin_panel_settings_outlined, 'Panou administrare',
+                          () => Navigator.pushNamed(context, '/admin')),
                   ],
                 ),
               ),

@@ -41,6 +41,7 @@ Utilizator utilizatorDinJson(Map<String, dynamic> j) => Utilizator(
       oraTrezireImplicita: _ora(j['oraTrezireImplicita']),
       notificariActivate: j['notificariActivate'] as bool?,
       dataInregistrare: _data(j['dataInregistrare']),
+      rol: (j['rol'] as String?) ?? 'client',
     );
 
 InregistrareStare inregistrareDinJson(Map<String, dynamic> j) => InregistrareStare(

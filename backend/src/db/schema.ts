@@ -20,7 +20,9 @@ export const utilizatori = pgTable('utilizatori', {
   oraTrezireImplicita: time('ora_trezire_implicita'),
   notificariActivate: boolean('notificari_activate').notNull().default(true),
   dataInregistrare: timestamp('data_inregistrare', { withTimezone: true }).notNull().defaultNow(),
-});
+  /** Rolul decide ce rute poate folosi utilizatorul: 'client' (implicit) sau 'admin'. */
+  rol: varchar('rol', { length: 20 }).notNull().default('client'),
+}, (t) => [check('utilizatori_rol_valid', sql`${t.rol} in ('client', 'admin')`)]);
 
 export const inregistrariStare = pgTable(
   'inregistrari_stare',

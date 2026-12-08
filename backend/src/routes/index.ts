@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { pool } from '../db/client';
+import authRoutes from './auth.routes';
 import exercitiiRoutes from './exercitii.routes';
 import inregistrariRoutes from './inregistrari.routes';
 import insighturiRoutes from './insighturi.routes';
@@ -25,6 +26,7 @@ router.get('/health/db', async (_req, res) => {
   }
 });
 
+router.use('/auth', authRoutes);
 router.use('/exercitii', exercitiiRoutes);
 router.use('/resurse', resurseRoutes);
 router.use('/utilizatori', utilizatoriRoutes);

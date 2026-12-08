@@ -1,4 +1,6 @@
+import bcrypt from 'bcryptjs';
 import { sql } from 'drizzle-orm';
+import { env } from '../config/env';
 import { db, pool } from './client';
 import {
   exercitii, inregistrariStare, insighturiCorelatie, obiceiuriZilnice, perioadeAcademice,
@@ -10,6 +12,9 @@ import {
  * (TRUNCATE ... RESTART IDENTITY), apoi le reumple, deci nu dublează datele.
  * Atenție: șterge datele existente, de aceea se folosește doar în dezvoltare.
  */
+const PAROLA_CLIENT = 'Client#2026';
+const PAROLA_ADMIN = 'Admin#2026';
+
 async function main() {
   await db.transaction(async (tx) => {
     await tx.execute(sql`TRUNCATE TABLE
@@ -17,16 +22,18 @@ async function main() {
       insighturi_corelatie, exercitii, resurse_ajutor, utilizatori
       RESTART IDENTITY CASCADE`);
 
-    // Parolele reale (hash bcrypt) apar la perechea 7.4.
-    const PLACEHOLDER = 'hash-placeholder-inlocuit-la-7.4';
+    // Conturi de DEMO (parole cunoscute, doar pentru dezvoltare). În baza de date ajunge doar hash-ul bcrypt.
+    const hashClient = await bcrypt.hash(PAROLA_CLIENT, env.bcryptRounds);
+    const hashAdmin = await bcrypt.hash(PAROLA_ADMIN, env.bcryptRounds);
     await tx.insert(utilizatori).values([
-      { nume: 'Evgheni Ciumacenco', email: 'evgheni@wellsync.test', parolaHash: PLACEHOLDER, varsta: 21, oraCulcareImplicita: '23:00', oraTrezireImplicita: '07:00', notificariActivate: true },
-      { nume: 'Maria Popescu', email: 'maria@wellsync.test', parolaHash: PLACEHOLDER },
-      { nume: 'Andrei Rusu', email: 'andrei@wellsync.test', parolaHash: PLACEHOLDER, varsta: 22 },
-      { nume: 'Elena Munteanu', email: 'elena@wellsync.test', parolaHash: PLACEHOLDER },
-      { nume: 'Ion Cebotari', email: 'ion@wellsync.test', parolaHash: PLACEHOLDER, varsta: 20 },
-      { nume: 'Ana Lungu', email: 'ana@wellsync.test', parolaHash: PLACEHOLDER },
-      { nume: 'Vlad Ceban', email: 'vlad@wellsync.test', parolaHash: PLACEHOLDER, varsta: 23 },
+      { nume: 'Evgheni Ciumacenco', email: 'evgheni@wellsync.test', parolaHash: hashClient, varsta: 21, oraCulcareImplicita: '23:00', oraTrezireImplicita: '07:00', notificariActivate: true },
+      { nume: 'Maria Popescu', email: 'maria@wellsync.test', parolaHash: hashClient },
+      { nume: 'Andrei Rusu', email: 'andrei@wellsync.test', parolaHash: hashClient, varsta: 22 },
+      { nume: 'Elena Munteanu', email: 'elena@wellsync.test', parolaHash: hashClient },
+      { nume: 'Ion Cebotari', email: 'ion@wellsync.test', parolaHash: hashClient, varsta: 20 },
+      { nume: 'Ana Lungu', email: 'ana@wellsync.test', parolaHash: hashClient },
+      { nume: 'Vlad Ceban', email: 'vlad@wellsync.test', parolaHash: hashClient, varsta: 23 },
+      { nume: 'Administrator WellSync', email: 'admin@wellsync.test', parolaHash: hashAdmin, rol: 'admin' },
     ]);
 
     await tx.insert(inregistrariStare).values([
@@ -82,7 +89,7 @@ async function main() {
     ]);
   });
 
-  console.log('Seed finalizat: 7 utilizatori, 8 exerciții, 4 resurse și date de test pentru celelalte entități.');
+  console.log('Seed finalizat: 8 utilizatori (7 clienți + 1 admin; parole demo în README), 8 exerciții, 4 resurse și date de test pentru celelalte entități.');
   await pool.end();
 }
 

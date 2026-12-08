@@ -3,6 +3,7 @@ import { insighturiCorelatie } from '../db/schema';
 import { createRepository } from '../repositories/base.repository';
 import { createService } from '../services/base.service';
 import { insightSchema } from '../validation/entities.schema';
+import { authenticate } from '../middlewares/auth';
 import { crudRouter } from './crudRouter';
 
 const repository = createRepository({ table: insighturiCorelatie });
@@ -11,6 +12,11 @@ const controller = createController(service, {
   sortable: ['id', 'dataGenerare'],
   defaultSort: { field: 'dataGenerare', order: 'desc' },
   filters: { idUtilizator: 'int', tipInsight: 'string' },
-});
+}, { ownerField: 'idUtilizator' });
 
-export default crudRouter(controller, { schema: insightSchema });
+// Date personale: autentificare obligatorie; clientul lucrează doar cu datele lui (ownerField).
+const auth = [authenticate];
+export default crudRouter(controller, {
+  schema: insightSchema,
+  guards: { list: auth, read: auth, create: auth, update: auth, remove: auth },
+});

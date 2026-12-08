@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
+import '../services/api.dart';
+import '../services/api_client.dart';
+import '../services/session.dart';
 import '../services/validators.dart';
 import '../widgets/app_scaffold.dart';
 import '../widgets/feedback.dart';
 
-/// Autentificare (mock): validare pe client, apoi trecere în aplicație.
+/// Autentificare: validare pe client, apoi POST /auth/login. Token-ul primit se salvează în Session.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -16,6 +19,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _parola = TextEditingController();
   bool _ascuns = true;
+  bool _seTrimite = false;
 
   @override
   void dispose() {
@@ -24,10 +28,19 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _trimite() {
+  Future<void> _trimite() async {
     if (!_formKey.currentState!.validate()) return;
-    arataSucces(context, 'Autentificare reușită (simulare).');
-    Navigator.pushReplacementNamed(context, '/app');
+    setState(() => _seTrimite = true);
+    try {
+      final sesiune = await Api.login(_email.text.trim(), _parola.text);
+      await Session.porneste(sesiune);
+      if (!mounted) return;
+      Navigator.pushReplacementNamed(context, '/app');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _seTrimite = false);
+      arataEroare(context, e.mesaj); // ex. „E-mail sau parolă incorectă.” (401) sau 429
+    }
   }
 
   @override
@@ -75,11 +88,14 @@ class _LoginScreenState extends State<LoginScreen> {
                     validator: valideazaParola,
                   ),
                   const SizedBox(height: 24),
-                  FilledButton(onPressed: _trimite, child: const Text('Autentificare')),
+                  FilledButton(
+                    onPressed: _seTrimite ? null : _trimite,
+                    child: Text(_seTrimite ? 'Se verifică...' : 'Autentificare'),
+                  ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
                     onPressed: () => arataSucces(
-                        context, 'Autentificarea cu Google va fi conectată la backend (Laborator 7).'),
+                        context, 'Autentificarea cu Google nu este disponibilă încă.'),
                     icon: const Icon(Icons.g_mobiledata, size: 28),
                     label: const Text('Continuă cu Google'),
                   ),

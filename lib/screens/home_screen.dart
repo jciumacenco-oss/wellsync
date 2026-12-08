@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/models.dart';
 import '../services/api.dart';
 import '../services/api_client.dart';
-import '../services/api_config.dart';
+import '../services/session.dart';
 import '../widgets/stari_incarcare.dart';
 
 /// Pagina Home (tabloul de bord): Hero cu apeluri la acțiune, scorul de

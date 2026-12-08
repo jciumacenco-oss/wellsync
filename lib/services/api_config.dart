@@ -10,7 +10,3 @@ String get apiBaseUrl {
   if (_urlDinComanda.isNotEmpty) return _urlDinComanda;
   return kIsWeb ? 'http://localhost:3000' : 'http://10.0.2.2:3000';
 }
-
-/// Până la autentificarea reală (Laboratorul 7.4) aplicația lucrează
-/// cu utilizatorul cu id 1 din baza de date (contul de test).
-const int utilizatorCurentId = 1;

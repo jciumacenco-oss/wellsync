@@ -16,6 +16,15 @@ class ApiException implements Exception {
 /// Clientul HTTP generic: trimite cereri JSON și transformă erorile în ApiException.
 class ApiClient {
   static final http.Client _client = http.Client();
+
+  /// Token-ul JWT al utilizatorului logat; se trimite în antetul Authorization.
+  static String? token;
+
+  /// Devine true după login; dacă serverul răspunde 401 atunci, sesiunea a expirat.
+  static bool sesiuneActiva = false;
+
+  /// Apelat când sesiunea expiră (setat în main.dart: duce utilizatorul la login).
+  static void Function()? laSesiuneExpirata;
   static const Duration _timeout = Duration(seconds: 10);
 
   static Uri _uri(String path, Map<String, String>? query) {
@@ -36,6 +45,7 @@ class ApiClient {
     final headere = {
       'Content-Type': 'application/json; charset=utf-8',
       'Accept': 'application/json',
+      if (token != null) 'Authorization': 'Bearer $token',
     };
     final corp = body == null ? null : jsonEncode(body);
 
@@ -73,6 +83,10 @@ class ApiClient {
       }
     }
 
+    if (r.statusCode == 401 && sesiuneActiva) {
+      sesiuneActiva = false;
+      laSesiuneExpirata?.call();
+    }
     if (r.statusCode >= 400) {
       throw ApiException(_mesajEroare(json, r.statusCode), status: r.statusCode);
     }

@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/models.dart';
 import '../../services/api.dart';
 import '../../services/api_client.dart';
-import '../../services/api_config.dart';
+import '../../services/session.dart';
 import '../../widgets/stari_incarcare.dart';
 import '../../widgets/feedback.dart';
 import '../../widgets/paginatie_bar.dart';
@@ -116,7 +116,7 @@ class _AdminUtilizatoriScreenState extends State<AdminUtilizatoriScreen> {
                     DataCell(Text(u.email)),
                     DataCell(Text(u.dataInregistrare)),
                     DataCell(Chip(
-                        label: Text(u.id == utilizatorCurentId ? 'Administrator' : 'Utilizator'))),
+                        label: Text(u.rol == 'admin' ? 'Administrator' : 'Client'))),
                   ]),
               ],
             ),

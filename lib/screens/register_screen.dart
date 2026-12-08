@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
+import '../services/api.dart';
+import '../services/api_client.dart';
+import '../services/session.dart';
 import '../services/validators.dart';
 import '../widgets/app_scaffold.dart';
 import '../widgets/feedback.dart';
 
-/// Înregistrare (mock) cu validare: nume, e-mail, parolă, confirmare, acord.
+/// Înregistrare: validare pe client, apoi POST /auth/register (contul nou este mereu „client”).
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -18,6 +21,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _parola = TextEditingController();
   final _confirmare = TextEditingController();
   bool _acord = false;
+  bool _seTrimite = false;
 
   @override
   void dispose() {
@@ -28,10 +32,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  void _trimite() {
+  Future<void> _trimite() async {
     if (!_formKey.currentState!.validate()) return;
-    arataSucces(context, 'Cont creat cu succes (simulare).');
-    Navigator.pushReplacementNamed(context, '/app');
+    setState(() => _seTrimite = true);
+    try {
+      final sesiune = await Api.register(_nume.text.trim(), _email.text.trim(), _parola.text);
+      await Session.porneste(sesiune);
+      if (!mounted) return;
+      arataSucces(context, 'Cont creat cu succes.');
+      Navigator.pushReplacementNamed(context, '/app');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _seTrimite = false);
+      arataEroare(context, e.mesaj); // ex. „Există deja un cont cu acest e-mail.” (409)
+    }
   }
 
   @override
@@ -79,7 +93,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       prefixIcon: Icon(Icons.lock_outline),
                       border: OutlineInputBorder(),
                     ),
-                    validator: valideazaParola,
+                    validator: valideazaParolaNoua,
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
@@ -126,7 +140,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  FilledButton(onPressed: _trimite, child: const Text('Creează cont')),
+                  FilledButton(
+                    onPressed: _seTrimite ? null : _trimite,
+                    child: Text(_seTrimite ? 'Se creează...' : 'Creează cont'),
+                  ),
                   const SizedBox(height: 12),
                   TextButton(
                     onPressed: () => Navigator.pushReplacementNamed(context, '/login'),

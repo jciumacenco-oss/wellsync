@@ -1,13 +1,19 @@
 import type { NextFunction, Request, Response } from 'express';
+import { env } from '../config/env';
 
 /**
- * CORS minimal: browserul (Flutter web / Chrome) rulează pe alt port decât API-ul
- * (de ex. localhost:51661 față de localhost:3000) și blochează răspunsurile fără
- * aceste antete. Aplicația mobilă nu are nevoie de ele.
- * La Laboratorul 7.4 originile permise se restrâng la cele din .env.
+ * CORS: browserul (Flutter web / Chrome) rulează pe alt port decât API-ul și blochează
+ * răspunsurile fără aceste antete. Aplicația mobilă nu are nevoie de ele.
+ * Originile permise vin din .env (CORS_ORIGINS); `*` înseamnă „oricare”, doar pentru dezvoltare.
  */
 export function cors(req: Request, res: Response, next: NextFunction) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  const origin = req.headers.origin;
+  if (env.corsOrigins.includes('*')) {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+  } else if (origin && env.corsOrigins.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') {

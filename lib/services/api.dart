@@ -2,6 +2,13 @@ import '../models/models.dart';
 import 'api_client.dart';
 import 'api_mappers.dart';
 
+/// Rezultatul unui login / al unei înregistrări reușite.
+class Sesiune {
+  final String token;
+  final Utilizator utilizator;
+  Sesiune(this.token, this.utilizator);
+}
+
 /// Un rezultat paginat: elementele paginii + informații despre paginare.
 class PageResult<T> {
   final List<T> elemente;
@@ -25,6 +32,25 @@ class Api {
       meta['totalPages'] as int,
     );
   }
+
+  // ---------- Autentificare ----------
+  static Sesiune _sesiune(dynamic json) => Sesiune(
+        json['token'] as String,
+        utilizatorDinJson(json['utilizator'] as Map<String, dynamic>),
+      );
+
+  static Future<Sesiune> login(String email, String parola) async =>
+      _sesiune(await ApiClient.post('/auth/login', {'email': email, 'parola': parola}));
+
+  static Future<Sesiune> register(String nume, String email, String parola) async =>
+      _sesiune(await ApiClient.post('/auth/register', {
+        'nume': nume,
+        'email': email,
+        'parola': parola,
+      }));
+
+  static Future<Utilizator> eu() async =>
+      utilizatorDinJson(await ApiClient.get('/auth/me'));
 
   // ---------- Exerciții ----------
   static Future<PageResult<Exercitiu>> exercitii({
