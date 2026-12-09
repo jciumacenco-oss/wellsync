@@ -28,6 +28,17 @@ String? valideazaParola(String? v) {
   return null;
 }
 
+/// Parola unui cont NOU: aceleași reguli ca pe server (min 8, literă mare, literă mică, cifră).
+String? valideazaParolaNoua(String? v) {
+  final t = v ?? '';
+  if (t.isEmpty) return 'Introdu parola.';
+  if (t.length < 8) return 'Parola trebuie să aibă cel puțin 8 caractere.';
+  if (!RegExp(r'[a-z]').hasMatch(t)) return 'Parola trebuie să conțină o literă mică.';
+  if (!RegExp(r'[A-Z]').hasMatch(t)) return 'Parola trebuie să conțină o literă mare.';
+  if (!RegExp(r'[0-9]').hasMatch(t)) return 'Parola trebuie să conțină o cifră.';
+  return null;
+}
+
 String? valideazaLungimeMinima(String? v, int minim, String camp) {
   final t = (v ?? '').trim();
   if (t.isEmpty) return '$camp este obligatoriu.';

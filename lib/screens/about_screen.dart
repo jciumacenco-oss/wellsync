@@ -59,7 +59,7 @@ class AboutScreen extends StatelessWidget {
                 const SizedBox(height: 4),
                 const Text(
                   'Proiect de licență, UTM – Centrul Universitar „B.P. Hasdeu” Cahul. '
-                  'Versiunea curentă folosește date mock; conectarea la backend urmează.',
+                  'Datele sunt citite din serverul WellSync (API REST + PostgreSQL).',
                   style: TextStyle(fontSize: 15, height: 1.4),
                 ),
                 const SizedBox(height: 20),

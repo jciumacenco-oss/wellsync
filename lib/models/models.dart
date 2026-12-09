@@ -14,6 +14,7 @@ class Utilizator {
   final String? oraTrezireImplicita;
   final bool? notificariActivate;
   final String dataInregistrare;
+  final String rol; // 'client' sau 'admin'
 
   Utilizator({
     required this.id,
@@ -25,6 +26,7 @@ class Utilizator {
     this.oraTrezireImplicita,
     this.notificariActivate,
     required this.dataInregistrare,
+    this.rol = 'client',
   });
 }
 

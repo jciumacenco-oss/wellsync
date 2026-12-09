@@ -1,26 +1,82 @@
 import 'package:material_ui/material_ui.dart';
-import '../data/mock_data.dart';
+import '../models/models.dart';
+import '../services/api.dart';
+import '../services/api_client.dart';
+import '../services/session.dart';
+import '../widgets/stari_incarcare.dart';
 
 /// Pagina Home (tabloul de bord): Hero cu apeluri la acțiune, scorul de
 /// wellbeing, obiceiurile de azi, insight-ul zilei și legături rapide.
-class HomeScreen extends StatelessWidget {
+/// Datele vin din API: /utilizatori/:id, /obiceiuri, /sesiuni-somn, /insighturi.
+class HomeScreen extends StatefulWidget {
   final ValueChanged<int> onNavigate;
 
   const HomeScreen({super.key, required this.onNavigate});
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  Utilizator? _utilizator;
+  ObiceiZilnic? _obiceiuri;
+  SesiuneSomn? _somn;
+  InsightCorelatie? _insight;
+  bool _incarca = true;
+  String? _eroare;
+
+  @override
+  void initState() {
+    super.initState();
+    _incarcare();
+  }
+
+  Future<void> _incarcare() async {
+    setState(() {
+      _incarca = true;
+      _eroare = null;
+    });
+    try {
+      final rezultate = await Future.wait<Object?>([
+        Api.utilizator(utilizatorCurentId),
+        Api.obiceiuriRecente(utilizatorCurentId),
+        Api.somnRecent(utilizatorCurentId),
+        Api.insightRecent(utilizatorCurentId),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _utilizator = rezultate[0] as Utilizator;
+        _obiceiuri = rezultate[1] as ObiceiZilnic?;
+        _somn = rezultate[2] as SesiuneSomn?;
+        _insight = rezultate[3] as InsightCorelatie?;
+        _incarca = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _eroare = e.mesaj;
+        _incarca = false;
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final obiceiuri = mockObiceiAzi;
-    final scor = obiceiuri.wellbeingScore ?? 0;
-    final prenume = mockUtilizator.nume.split(' ').first;
+    if (_incarca) return const StareIncarcare();
+    if (_eroare != null) return StareEroare(mesaj: _eroare!, onRetry: _incarcare);
+
+    final onNavigate = widget.onNavigate;
+    final o = _obiceiuri;
+    final scor = o?.wellbeingScore ?? 0;
+    final prenume = _utilizator!.nume.split(' ').first;
 
     final carduri = <_Obicei>[
-      _Obicei(Icons.directions_walk, 'Pași', '${obiceiuri.pasi ?? 0}'),
-      _Obicei(Icons.timer_outlined, 'Activitate', '${obiceiuri.minuteActivitate ?? 0} min'),
-      _Obicei(Icons.phone_android, 'Telefon', '${obiceiuri.timpTelefonOre ?? 0} h'),
-      _Obicei(Icons.water_drop_outlined, 'Apă', '${obiceiuri.pahareApa ?? 0} pahare'),
-      _Obicei(Icons.groups_outlined, 'Social', obiceiuri.interactiuneSociala ?? '-'),
-      _Obicei(Icons.bedtime_outlined, 'Somn', '${mockSomn.durataOre} h'),
+      _Obicei(Icons.directions_walk, 'Pași', '${o?.pasi ?? 0}'),
+      _Obicei(Icons.timer_outlined, 'Activitate', '${o?.minuteActivitate ?? 0} min'),
+      _Obicei(Icons.phone_android, 'Telefon', '${o?.timpTelefonOre ?? 0} h'),
+      _Obicei(Icons.water_drop_outlined, 'Apă', '${o?.pahareApa ?? 0} pahare'),
+      _Obicei(Icons.groups_outlined, 'Social', o?.interactiuneSociala ?? '-'),
+      _Obicei(Icons.bedtime_outlined, 'Somn', '${_somn?.durataOre ?? 0} h'),
     ];
 
     return SingleChildScrollView(
@@ -122,7 +178,7 @@ class HomeScreen extends StatelessWidget {
                                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
                             SizedBox(height: 4),
                             Text('Calculat din somn, activitate, timp pe telefon și stare. '
-                                'Valoare de exemplu (date mock).'),
+                                'Valoare citită din baza de date.'),
                           ],
                         ),
                       ),
@@ -201,7 +257,7 @@ class HomeScreen extends StatelessWidget {
                             const Text('Insight',
                                 style: TextStyle(fontWeight: FontWeight.bold)),
                             const SizedBox(height: 4),
-                            Text(mockInsight.textInsight),
+                            Text(_insight?.textInsight ?? 'Încă nu există insight-uri.'),
                           ],
                         ),
                       ),

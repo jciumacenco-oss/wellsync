@@ -1,0 +1,2 @@
+ALTER TABLE "utilizatori" ADD COLUMN "rol" varchar(20) DEFAULT 'client' NOT NULL;--> statement-breakpoint
+ALTER TABLE "utilizatori" ADD CONSTRAINT "utilizatori_rol_valid" CHECK ("utilizatori"."rol" in ('client', 'admin'));
